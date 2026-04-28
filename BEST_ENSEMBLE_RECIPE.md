@@ -5,12 +5,12 @@ without any machine-specific paths.
 
 ## Best result
 
-- Ensemble name: `baseline_cnn_ens_greedy_h100`
+- Ensemble name: `baseline_cnn_ens_greedy`
 - Type: greedy-selected mean ensemble
 - Candidate pool size: 18
 - Final members: 6
 - Final validation score: `0.24687120579996658`
-- Previous strong baseline (`baseline_cnn_ens4_all_h100`): `0.2371180051454192`
+- Previous strong baseline (`baseline_cnn_ens4_all`): `0.2371180051454192`
 - Gain over 4-seed ensemble: about `+0.0098`
 
 Validation metrics of the best 6-member ensemble:
@@ -25,12 +25,12 @@ Validation metrics of the best 6-member ensemble:
 
 Members selected in order:
 
-1. `cnn_wide_seed1_h100` (hidden_dim=192, n_blocks=6, seed=1)
-2. `cnn_wide_seed42_h100` (hidden_dim=192, n_blocks=6, seed=42)
-3. `baseline_cnn_long_seed11_h100` (hidden_dim=128, n_blocks=4, seed=11)
-4. `baseline_cnn_long_seed2024_h100` (hidden_dim=128, n_blocks=4, seed=2024)
-5. `cnn_mid_seed0_h100` (hidden_dim=160, n_blocks=5, seed=0)
-6. `cnn_wide_seed7_h100` (hidden_dim=192, n_blocks=6, seed=7)
+1. `cnn_wide_seed1` (hidden_dim=192, n_blocks=6, seed=1)
+2. `cnn_wide_seed42` (hidden_dim=192, n_blocks=6, seed=42)
+3. `baseline_cnn_long_seed11` (hidden_dim=128, n_blocks=4, seed=11)
+4. `baseline_cnn_long_seed2024` (hidden_dim=128, n_blocks=4, seed=2024)
+5. `cnn_mid_seed0` (hidden_dim=160, n_blocks=5, seed=0)
+6. `cnn_wide_seed7` (hidden_dim=192, n_blocks=6, seed=7)
 
 Ensemble score progression:
 
@@ -60,9 +60,4 @@ Most selected member runs use the same training setup:
 
 Only architecture width/depth and random seed vary across runs.
 
-## Repro notes
 
-- Keep this file as the "team-facing" summary of the best ensemble recipe.
-- Do not store personal absolute paths in scripts or docs.
-- Treat validation score as model-selection signal; final leaderboard score still
-  depends on hidden test targets after submission.
