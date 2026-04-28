@@ -1,0 +1,9 @@
+# @package _global_
+
+defaults:
+  - override /model: cnn_v2
+
+exp_name: baseline_cnn_v2
+learning_rate: 8e-4
+n_epochs: 60
+batch_size: 128

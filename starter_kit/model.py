@@ -6,11 +6,12 @@
 
 # System modules
 import logging
-from typing import List, Dict, Tuple, Any
+from typing import List, Dict, Tuple, Any, Optional
 import os.path
 import abc
 
 # External modules
+import hydra
 import torch
 import torch.nn
 from torch.utils.data import DataLoader
@@ -106,7 +107,8 @@ class BaseModel(abc.ABC):
         learning_rate: float = 1e-3,
         weight_decay: float = 1e-4,
         best_threshold: float = 0.99,
-        log_csv: bool = True
+        log_csv: bool = True,
+        lr_scheduler: Optional[Dict[str, Any]] = None,
     ) -> None:
         r'''
         Initialize the base trainer.
@@ -133,6 +135,10 @@ class BaseModel(abc.ABC):
             Relative improvement threshold to save a new checkpoint.
         log_csv : bool, optional
             Whether to log metrics to CSV, by default True.
+        lr_scheduler : Dict[str, Any], optional
+            Hydra instantiation config for a PyTorch learning-rate scheduler.
+            The scheduler is instantiated with ``optimizer=self._optimizer``.
+            By default no scheduler is used.
 
         Notes
         -----
@@ -163,6 +169,7 @@ class BaseModel(abc.ABC):
         ).reshape(-1, 1)
 
         self._setup_optimizer()
+        self._setup_lr_scheduler(lr_scheduler)
 
     @torch.inference_mode()
     def __call__(self, **batch) -> torch.Tensor:
@@ -197,6 +204,32 @@ class BaseModel(abc.ABC):
             lr=self.learning_rate,
             weight_decay=self.weight_decay
         )
+
+    def _setup_lr_scheduler(
+            self,
+            lr_scheduler_cfg: Optional[Dict[str, Any]]
+    ) -> None:
+        r'''
+        Optionally instantiate a learning-rate scheduler from Hydra config.
+        '''
+        if lr_scheduler_cfg is None:
+            self._scheduler = None
+            return
+        self._scheduler = hydra.utils.instantiate(
+            lr_scheduler_cfg,
+            optimizer=self._optimizer
+        )
+
+    def _step_lr_scheduler(self, val_loss: float) -> None:
+        r'''
+        Advance the learning-rate scheduler if configured.
+        '''
+        if self._scheduler is None:
+            return
+        if isinstance(self._scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
+            self._scheduler.step(val_loss)
+        else:
+            self._scheduler.step()
 
     def _move_to_device(
             self,
@@ -351,6 +384,8 @@ class BaseModel(abc.ABC):
         for idx_epoch in epoch_pbar:
             train_loss = self._train_epoch()
             val_loss, aux_losses = self._val_epoch()
+            self._step_lr_scheduler(val_loss)
+            current_lr = self._optimizer.param_groups[0]["lr"]
             epoch_pbar.set_postfix(
                 train_loss=train_loss,
                 val_loss=val_loss,
@@ -360,6 +395,7 @@ class BaseModel(abc.ABC):
                 "epoch": idx_epoch,
                 "train/epoch_loss": train_loss,
                 "val/epoch_loss": val_loss,
+                "train/lr": current_lr,
                 **{f"val/{k}": v for k, v in aux_losses.items()}
             }, flush=True)
         if os.path.exists(self.best_model_path):

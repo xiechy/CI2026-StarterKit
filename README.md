@@ -82,14 +82,14 @@ The repository contains the following summarized directories:
 | Directory | Description |
 |---|---|
 | `configs/` | Hydra configuration files for all scripts. Sub-folders cover `data` (dataset paths and splits), `experiments` (full experiment presets combining model + hyperparameters), `model` (architecture hyperparameters), `suite` (multi-region forecast suites), and `test_data` (test-set paths). Root-level YAMLs (`train.yaml`, `forecast.yaml`, `submit.yaml`) are the default configs for each script. |
-| `configs/experiments/` | Ready-to-use experiment presets for the three baselines (`baseline_mlp`, `baseline_parametric`, `baseline_sundquist`). Pass one with `+experiments=<name>` to reproduce a baseline run end-to-end. |
-| `configs/model/` | Per-architecture hyperparameter files (`mlp.yaml`, `parametric.yaml`, `sundquist.yaml`). Create a new file here when you implement your own model. |
+| `configs/experiments/` | Ready-to-use experiment presets for four baselines (`baseline_mlp`, `baseline_cnn`, `baseline_parametric`, `baseline_sundquist`). Pass one with `+experiments=<name>` to reproduce a baseline run end-to-end. |
+| `configs/model/` | Per-architecture hyperparameter files (`mlp.yaml`, `cnn.yaml`, `parametric.yaml`, `sundquist.yaml`). Create a new file here when you implement your own model. |
 | `configs/suite/` | Suite configs (`val.yaml`, `test.yaml`) that instruct `forecast.py` to produce all four regional forecast files in one go. |
 | `data/` | Runtime data directory (not committed). Sub-folders are `train_data/` (downloaded zarr archives and validation/test targets), `models/` (saved checkpoints and training logs, keyed by `exp_name`), and `forecasts/` (forecast netCDF files, keyed by `exp_name`). |
 | `notebooks/` | Place for your own Jupyter notebooks. Drop exploration and analysis notebooks here. |
 | `scripts/` | Entry-point scripts driven by Hydra. `train.py` trains a model, `forecast.py` produces regional netCDF forecasts, `evaluate.py` scores forecasts against validation targets, and `submit.py` runs the forecast suite and POSTs predictions to the submission portal. |
 | `starter_kit/` | Installable Python package (`pip install -e .`). Contains the core library code: `data.py` (PyTorch datasets), `layers.py` (input normalisation), `model.py` (abstract `BaseModel` trainer), and the `baselines/` sub-package. |
-| `starter_kit/baselines/` | Three concrete baseline implementations: `mlp.py` (multi-layer perceptron), `parametric.py` (parametric cloud-cover scheme), and `sundquist.py` (Sundqvist diagnostic scheme). Use these as templates for your own model. |
+| `starter_kit/baselines/` | Four concrete baseline implementations: `mlp.py` (multi-layer perceptron), `cnn.py` (convolutional baseline), `parametric.py` (parametric cloud-cover scheme), and `sundquist.py` (Sundqvist diagnostic scheme). Use these as templates for your own model. |
 
 
 Get started
@@ -202,6 +202,7 @@ presets under `configs/experiments/`:
 ```bash
 python scripts/train.py +experiments=baseline_parametric device=cuda
 python scripts/train.py +experiments=baseline_sundquist device=cuda
+python scripts/train.py +experiments=baseline_cnn device=cuda
 ```
 
 Forecasting
@@ -411,13 +412,16 @@ time-ordered leaderboard and to the hourly-updated official
 Baseline models
 ---------------
 
-Three baselines are provided, each representing a different modelling
+Four baselines are provided, each representing a different modelling
 approach:
 
 - **MLP** (``baseline_mlp``): a fully-connected neural network that takes all
   pressure-level and auxiliary fields as input and learns a direct mapping to
   cloud cover. It is the recommended starting point for participants familiar
   with deep learning.
+- **CNN** (``baseline_cnn``): a convolutional residual network over the 64x64
+  grid that uses the same 30-channel input representation as the MLP baseline.
+  It captures local spatial structure while staying lightweight.
 - **Parametric** (``baseline_parametric``): derives cloud cover per level from
   relative humidity using a learnable sigmoid threshold, then combines levels
   with a maximum-overlap assumption. Only temperature and specific humidity
@@ -428,7 +432,7 @@ approach:
   reference and defines the normalisation baseline for the skill score (a
   skill score of ~0 corresponds to Sundqvist performance).
 
-All three follow the same training interface and can be swapped by passing
+All four follow the same training interface and can be swapped by passing
 ``+experiments=<name>`` to ``train.py``.
 
 

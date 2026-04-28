@@ -1,0 +1,20 @@
+# @package _global_
+
+model:
+  _target_: starter_kit.baselines.cnn.CNNModel
+  _recursive_: false
+  n_epochs: ${n_epochs}
+  learning_rate: ${learning_rate}
+  weight_decay: 5e-5
+  best_threshold: 0.997
+  log_csv: true
+  lr_scheduler:
+    _target_: torch.optim.lr_scheduler.CosineAnnealingLR
+    T_max: ${n_epochs}
+    eta_min: 1e-5
+
+network:
+  _target_: starter_kit.baselines.cnn.CNNNetwork
+  input_dim: 30
+  hidden_dim: 128
+  n_blocks: 4
